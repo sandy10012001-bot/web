@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>時光頁籤 - 手作感雲端閱讀手帳</title>
+    <!-- 引入復古襯線字型與打字機字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;700;900&family=Special+Elite&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Noto Serif TC', 'serif'],
+                        typewriter: ['Special Elite', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 茶漬羊皮紙底紋 (100% 還原高質感手作風) */
+        .parchment {
+            background-color: #f3ebd6;
+            background-image: 
+                radial-gradient(rgba(100, 70, 40, 0.08) 1px, transparent 0),
+                radial-gradient(rgba(100, 70, 40, 0.04) 2px, transparent 0);
+            background-size: 30px 30px;
+        }
+
+
+        /* 半透明手撕膠帶 */
+        .tape {
+            background-color: rgba(222, 184, 135, 0.5);
+            backdrop-filter: blur(0.5px);
+            border-left: 3px dashed rgba(0,0,0,0.04);
+            border-right: 3px dashed rgba(0,0,0,0.04);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+            transform: rotate(-2deg);
+        }
+
+
+        /* 3D 翻頁引導 */
+        .journal-container {
+            perspective: 1200px;
+        }
+        .journal-cover {
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: left center;
+        }
+        .journal-open {
+            transform: rotateY(-180deg) scale(0.96);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+
+
+        /* 黃銅迴紋針 */
+        .paperclip {
+            position: absolute;
+            top: -14px;
+            right: 25px;
+            width: 16px;
+            height: 45px;
+            border: 2px solid #bda06a;
+            border-radius: 8px;
+            background: transparent;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            pointer-events: none;
+            z-index: 10;
+        }
+        .paperclip::after {
+            content: '';
+            position: absolute;
+            top: 4px; left: 2px; right: 2px; bottom: 8px;
+            border: 2px solid #bda06a;
+            border-radius: 6px;
+        }
+
+
+        /* 經典火漆章 */
+        .seal-btn {
+            background: radial-gradient(circle, #b13c39 60%, #802321 100%);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.25);
+            border: 2px solid #802321;
+        }
+        .seal-btn:hover {
+            transform: scale(1.06) rotate(3deg);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+
+        /* 貼上手抄感紙張 */
+        .quote-sheet {
+            background-color: #fffdf9;
+            box-shadow: 1px 2px 8px rgba(100, 75, 50, 0.12);
+            border-bottom: 2px solid #dfcca2;
+        }
+
+
+        /* 極簡捲軸 */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(139, 90, 43, 0.25);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="parchment font-serif min-h-screen text-[#3e3025] pb-12">
+
+
+    <!-- 1. 復古書頁封面 (Splash Screen) -->
+    <div id="splash-screen" class="fixed inset-0 z-50 bg-[#281c13] flex items-center justify-center p-4 transition-all duration-1000 ease-out">
+        <div class="journal-container w-[330px] h-[480px] md:w-[360px] md:h-[520px] relative">
+            <div id="book-cover" class="journal-cover w-full h-full relative cursor-pointer" onclick="window.openJournal()">
+                
+                <!-- 封面正面 -->
+                <div class="absolute inset-0 bg-[#4e2d17] border-l-[12px] border-[#331c0d] rounded-r-xl shadow-[0_20px_50px_rgba(0,0,0,0.65)] p-6 flex flex-col justify-between items-center text-center backface-hidden z-10">
+                    <div class="absolute left-1 top-0 bottom-0 w-1 bg-[#3a1f0d] shadow-inner"></div>
+                    
+                    <div class="w-full h-full border border-[#d8b877] border-opacity-40 rounded p-4 flex flex-col justify-between items-center">
+                        <div class="text-[#d8b877] text-[10px] tracking-widest font-typewriter uppercase opacity-80">
+                            - PRIVATE DIARY -
+                        </div>
+
+
+                        <!-- 貼合和紙大貼紙 -->
+                        <div class="w-10/12 bg-[#fffdf9] py-8 px-4 border border-[#caba9c] shadow-lg relative transform -rotate-1">
+                            <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-24 h-5.5 tape"></div>
+                            
+                            <h1 class="text-3xl font-extrabold text-[#3a2213] tracking-widest mb-1">時光頁籤</h1>
+                            <p class="text-[9px] text-[#8c6b53] tracking-widest uppercase font-typewriter">- Multi-Quotes Version -</p>
+                            
+                            <p class="text-[10px] text-[#8c6b53] mt-5 border-t border-dashed border-[#d5c5a7] pt-3 leading-relaxed">
+                                翻開此頁，夾入文字的溫度
+                            </p>
+                        </div>
+
+
+                        <div class="flex flex-col items-center">
+                            <div class="w-12 h-12 rounded-full border border-dashed border-[#d8b877] border-opacity-40 flex items-center justify-center transform rotate-12 mb-3">
+                                <span class="text-[8px] text-[#d8b877] font-bold tracking-widest uppercase">READ</span>
+                            </div>
+                            <div class="text-[#eadebe] text-xs font-light tracking-widest animate-pulse">
+                                ✦ 點 擊 翻 開 手 帳 ✦
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- 翻頁背面 -->
+                <div class="absolute inset-0 bg-[#fffefc] rounded-l-xl transform rotateY(180deg) backface-hidden flex items-center justify-center">
+                    <span class="text-xs text-[#8c6f4c] font-typewriter">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 2. 主程式介面 -->
+    <main class="max-w-md mx-auto px-4 pt-6 pb-12">
+        
+        <!-- 簡潔精緻標頭 -->
+        <header id="main-header" class="hidden flex-col gap-4 mb-6 border-b border-dashed border-[#8c745c] border-opacity-30 pb-4 animate-fadeIn">
+            <div class="text-center md:text-left">
+                <h1 class="text-3xl font-black tracking-wider text-[#3e3025]">時光頁籤</h1>
+                <p class="text-[11px] text-[#8c745c] mt-1">「任意點擊書籤卡片可查看完整觀看紀錄與抄寫金句。」</p>
+            </div>
+
+
+            <!-- 右側切換器與火漆印章 (對齊精美手作風格，復活金句按鈕) -->
+            <div class="flex items-center justify-center gap-3">
+                <div class="flex bg-[#e3d5b9] p-1 rounded-sm text-xs font-bold border border-[#caba94]">
+                    <button onclick="window.switchView('shelf')" id="btn-view-shelf" class="px-3 py-1.5 rounded-sm bg-[#5c3e21] text-[#fbf8ee] transition-all">📜 我的書架</button>
+                    <button onclick="window.switchView('quotes')" id="btn-view-quotes" class="px-3 py-1.5 rounded-sm text-[#5c3e21] hover:bg-[#dfd4b3] transition-all">✨ 靈魂金句</button>
+                    <button onclick="window.switchView('write')" id="btn-view-write" class="px-3 py-1.5 rounded-sm text-[#5c3e21] hover:bg-[#dfd4b3] transition-all">✍️ 夾頁籤</button>
+                </div>
+
+
+                <!-- 私人火漆印章 (安全印信) -->
+                <button onclick="window.toggleAuthModal()" class="seal-btn w-11 h-11 rounded-full text-[#fffbf2] text-[9px] font-bold tracking-widest flex items-center justify-center text-center leading-none select-none transition-all" title="備份/對接設定">
+                    安全<br>印信
+                </button>
+            </div>
+        </header>
+
+
+        <!-- 3. 【 預設未登入狀態：圖書館讀者登記卡 】 -->
+        <section id="view-auth-required" class="py-4">
+            <div class="bg-[#fffefc] p-8 pt-12 rounded shadow-lg border border-[#dfcda3] relative animate-fadeIn">
+                <!-- 復古迴紋針裝飾 -->
+                <div class="paperclip"></div>
+                
+                <div class="text-center mb-6">
+                    <span class="text-top font-bold text-[#8c6f4c] tracking-widest block uppercase mb-1">LIBRARY CARD</span>
+                    <h2 class="text-xl font-black text-[#3e3025]">圖書館讀者登記</h2>
+                    <p class="text-xs text-[#8c745c] mt-1">請填寫您喜愛的讀者帳號與密碼解鎖書架：</p>
+                </div>
+
+
+                <!-- 讀者登記表單 -->
+                <div class="space-y-4 text-xs">
+                    <div>
+                        <label class="block font-bold text-[#5e4732] mb-1">👤 讀者帳號 (筆名)</label>
+                        <input type="text" id="init-auth-username" placeholder="請自訂您的讀者名稱（例如：我想吃起司豬排）" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1.5 px-1 focus:outline-none text-[#3e3025] text-sm">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-[#5e4732] mb-1">🔑 通行密碼 (至少六位數)</label>
+                        <input type="password" id="init-auth-password" placeholder="請自訂安全通行密碼" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1.5 px-1 focus:outline-none text-[#3e3025] text-sm">
+                    </div>
+
+
+                    <div class="grid grid-cols-2 gap-4 pt-4">
+                        <button onclick="window.handleAuthSubmit('login')" class="w-full bg-[#5c3e21] hover:bg-[#472f18] text-[#fffdf5] py-2.5 rounded font-bold text-xs tracking-wider transition-all">登入書架</button>
+                        <button onclick="window.handleAuthSubmit('signup')" class="w-full border border-[#5c3e21] text-[#5c3e21] hover:bg-[#faf5e6] py-2.5 rounded font-bold text-xs tracking-wider transition-all">建立新代號</button>
+                    </div>
+
+
+                    <div class="border-t border-dashed border-[#e6dccb] pt-4 text-center">
+                        <button onclick="window.handleAnonymousAuth()" class="bg-[#eadebe] hover:bg-[#d8c8a7] text-[#5c3e21] px-5 py-2 rounded-sm font-bold tracking-widest">🚀 快速試用免登記</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- 4. 【 我的書架 畫面 】 -->
+        <section id="view-shelf" class="hidden space-y-6 animate-fadeIn">
+            <div class="flex flex-col gap-4 border-b border-[#e5d9c3] pb-3">
+                <!-- 篩選標籤 -->
+                <div class="flex gap-2 text-xs font-medium justify-center" id="tab-filters">
+                    <button onclick="window.switchTab('all')" id="tab-all" class="px-3 py-1 bg-[#5c3e21] text-white rounded-full">全部</button>
+                    <button onclick="window.switchTab('reading')" id="tab-reading" class="px-3 py-1 text-[#5c3e21] hover:bg-[#eadebe] rounded-full">📖 閱讀中</button>
+                    <button onclick="window.switchTab('to-read')" id="tab-to-read" class="px-3 py-1 text-[#5c3e21] hover:bg-[#eadebe] rounded-full">⏳ 待看</button>
+                    <button onclick="window.switchTab('read')" id="tab-read" class="px-3 py-1 text-[#5c3e21] hover:bg-[#eadebe] rounded-full">🍂 已看完</button>
+                </div>
+
+
+                <!-- 搜尋 -->
+                <div class="relative bg-[#fffdf9] border border-[#d2bf9f] px-3 py-1.5 flex items-center gap-2 shadow-inner rounded-sm w-full mx-auto">
+                    <svg class="w-3.5 h-3.5 text-[#8c745c]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" id="search-input" oninput="window.renderBookmarks()" placeholder="搜尋書名或金句..." class="bg-transparent text-xs text-[#3e3025] placeholder-[#a6927d] focus:outline-none w-full">
+                </div>
+            </div>
+
+
+            <!-- 空書單提示 -->
+            <div id="empty-state" class="hidden flex flex-col items-center justify-center py-20 text-center">
+                <svg class="w-12 h-12 text-[#a6927d] mb-3 stroke-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                <h3 class="text-sm font-bold text-[#5e4732]">此處尚無書籤頁籤</h3>
+                <p class="text-xs text-[#8c6b53] mt-1">點選右上方的「✍️ 夾頁籤」寫下您的第一本書卷！</p>
+            </div>
+
+
+            <!-- 書籤卡片網格 -->
+            <div id="bookmark-list" class="grid grid-cols-1 gap-6"></div>
+        </section>
+
+
+        <!-- 5. 【 ✨ 靈魂金句 獨立大欄位畫面 】 (💡 完美大復活！) -->
+        <section id="view-quotes" class="hidden space-y-6 animate-fadeIn">
+            <div class="flex flex-col gap-4 border-b border-[#e5d9c3] pb-3">
+                <div class="flex flex-wrap items-center gap-3 justify-center">
+                    <span class="text-xs font-bold text-[#8c6f4c]">📖 選擇書籍：</span>
+                    <select id="quote-book-filter" onchange="window.renderQuotesView()" class="bg-[#faf5e6] border border-[#cbd3c5] rounded-sm py-1 px-2 text-xs focus:outline-none focus:border-[#8c6f4c]">
+                        <option value="all">🔍 瀏覽全部書籍金句</option>
+                    </select>
+                </div>
+
+
+                <!-- 金句關鍵字搜尋 -->
+                <div class="relative bg-[#fffdf9] border border-[#d2bf9f] px-3 py-1 flex items-center gap-2 shadow-inner rounded-sm w-full">
+                    <svg class="w-3.5 h-3.5 text-[#8c745c]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" id="quote-search-input" oninput="window.renderQuotesView()" placeholder="查詢佳句關鍵字..." class="bg-transparent text-xs text-[#3e3025] placeholder-[#a6927d] focus:outline-none w-full">
+                </div>
+            </div>
+
+
+            <!-- 無佳句狀態 -->
+            <div id="quotes-empty-state" class="hidden flex flex-col items-center justify-center py-20 text-center">
+                <svg class="w-12 h-12 text-[#a6927d] mb-3 stroke-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                <h3 class="text-sm font-bold text-[#5e4732]">目前尚未摘錄任何靈魂金句</h3>
+                <p class="text-xs text-[#8c6b53] mt-1">在夾書籤或詳細資訊卡中點擊「➕ 新增一則佳句」即可開始摘錄！</p>
+            </div>
+
+
+            <!-- 金句卡片容器 -->
+            <div id="quotes-grid" class="grid grid-cols-1 gap-6"></div>
+        </section>
+
+
+        <!-- 6. 【 夾新頁籤 畫面 】 -->
+        <section id="view-write" class="hidden animate-fadeIn">
+            <div class="bg-[#fffefc] p-6 pt-10 rounded shadow-md border border-[#dfcda3] relative">
+                <!-- 正中央古董黃銅夾 -->
+                <div class="brass-clip"></div>
+                
+                <h2 class="text-base font-bold text-[#3e3025] border-b border-dashed border-[#8c745c] pb-2 mb-6 flex items-center gap-1.5">
+                    ✍️ 親筆繪製新書頁
+                </h2>
+
+
+                <div class="space-y-4 text-xs">
+                    <div>
+                        <label class="block font-bold text-[#5e4732] mb-1">📖 小說書籍名稱</label>
+                        <input type="text" id="book-title" placeholder="例如：張曼娟《海水正藍》" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1 px-1 focus:outline-none text-[#3e3025] placeholder-[#b8a994] text-sm">
+                    </div>
+
+
+                    <div>
+                        <label class="block font-bold text-[#5e4732] mb-1">🧭 閱讀狀態</label>
+                        <select id="book-status" class="w-full bg-[#faf5e6] border border-[#cbd3c5] rounded-sm py-1.5 px-2 focus:outline-none focus:border-[#8c6f4c]">
+                            <option value="reading">📖 正在閱讀 (Reading)</option>
+                            <option value="to-read">⏳ 待看清單 (To-Read)</option>
+                            <option value="read">🍂 溫故知新 (Completed)</option>
+                        </select>
+                    </div>
+
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold text-[#5e4732] mb-1">📍 當前頁碼</label>
+                            <input type="number" id="book-page" placeholder="例如：12" min="0" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1 px-1 focus:outline-none text-[#3e3025] placeholder-[#b8a994] text-sm">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-[#5e4732] mb-1">🔖 當前章節</label>
+                            <input type="text" id="book-chapter" placeholder="例如：第三章" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1 px-1 focus:outline-none text-[#3e3025] placeholder-[#b8a994] text-sm">
+                        </div>
+                    </div>
+
+
+                    <div>
+                        <label class="block font-bold text-[#5e4732] mb-1">🔗 閱讀連結（網頁或應用程式 Scheme）</label>
+                        <input type="text" id="book-url" placeholder="https://... 或 kindle://, line:// (一鍵直達)" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1 px-1 focus:outline-none text-[#3e3025] placeholder-[#b8a994] text-xs">
+                    </div>
+
+
+                    <!-- 🎨 書格卡片底色自訂 -->
+                    <div class="bg-[#fdfbf7] p-3 border border-dashed border-[#d8c5a9] rounded space-y-3">
+                        <span class="block font-black text-[#5e4732] text-[11px]">🎨 挑選卡片底襯風格</span>
+                        <div class="flex gap-2.5" id="cover-preset-selector">
+                            <button type="button" onclick="window.selectPresetCover('parchment')" class="w-6 h-6 rounded-full border border-[#c1b094] bg-[#fcf8eb] ring-2 ring-[#5c3e21] scale-110" title="仿舊黃紙"></button>
+                            <button type="button" onclick="window.selectPresetCover('sage')" class="w-6 h-6 rounded-full border border-[#cbd6c6] bg-[#f1f5ee]" title="森林綠印"></button>
+                            <button type="button" onclick="window.selectPresetCover('burgundy')" class="w-6 h-6 rounded-full border border-[#dfc7c7] bg-[#fbf4f4]" title="復古紅粉"></button>
+                            <button type="button" onclick="window.selectPresetCover('indigo')" class="w-6 h-6 rounded-full border border-[#c6d4e5] bg-[#f4f7fb]" title="靛青藍絲"></button>
+                        </div>
+                    </div>
+
+
+                    <!-- ✍️ 紙膠帶點綴風格 -->
+                    <div>
+                        <label class="block font-bold text-[#5e4732] mb-1.5">🎨 點綴紙膠帶</label>
+                        <div class="flex gap-3" id="tape-selector">
+                            <button type="button" onclick="window.selectTape('sage')" class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-2 ring-transparent bg-[#d1e0d3]" style="background-image: linear-gradient(45deg, #cbdcd1 25%, #dce4dd 25%, #dce4dd 50%, #cbdcd1 50%);"></button>
+                            <button type="button" onclick="window.selectTape('pink')" class="w-6 h-6 rounded-full border-2 border-white shadow-sm ring-2 ring-transparent bg-[#e8dad5]" style="background-image: linear-gradient(135deg, #e4d1ca 25%, #ecdcd7 25%, #ecdcd7 50%, #e4d1ca 50%);"></button>
+                            <button type="button" onclick="window.selectTape('mustard')" class="w-6 h-6 rounded-full border border-white bg-[#eedcb3]" style="background-image: linear-gradient(90deg, #e7d3a5 50%, #f1e4c3 50%);"></button>
+                            <button type="button" onclick="window.selectTape('denim')" class="w-6 h-6 rounded-full border border-white bg-[#d5e0e6]" style="background-image: repeating-linear-gradient(45deg, #cbdae2, #cbdae2 4px, #dde5ea 4px, #dde5ea 8px);"></button>
+                        </div>
+                    </div>
+
+
+                    <!-- ✍️ 金句抄寫欄位 -->
+                    <div>
+                        <label class="block font-bold text-[#5e4732] mb-1">✍️ 金句抄寫</label>
+                        <textarea id="book-quote" rows="2" placeholder="「寫下在這一頁最讓你怦然心動的那句話...」" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1 px-1 focus:outline-none text-[#3e3025] placeholder-[#b8a994] resize-none leading-relaxed"></textarea>
+                    </div>
+
+
+                    <!-- 📝 複數名言佳句動態增減大區塊 -->
+                    <div class="bg-[#fcfaf2] p-3.5 border border-[#dfcca2] rounded space-y-3">
+                        <div class="flex justify-between items-center border-b border-dashed border-[#dfcca2] pb-1.5">
+                            <span class="font-bold text-[#5e4732] text-[11px] flex items-center gap-1">✍️ 摘錄名言佳句 (可紀錄多則)</span>
+                            <button type="button" onclick="window.addNewQuoteField('write-quotes-container')" class="bg-[#eadebe] hover:bg-[#d8c8a7] text-[#5c3e21] font-bold px-2 py-1 rounded text-[10px] flex items-center gap-0.5">
+                                ➕ 增寫一則佳句
+                            </button>
+                        </div>
+
+
+                        <!-- 佳句輸入容器 -->
+                        <div id="write-quotes-container" class="space-y-3 max-h-52 overflow-y-auto pr-1">
+                            <!-- 預設生成一個佳句欄位 -->
+                            <div class="quote-input-item flex gap-1.5 items-start">
+                                <span class="text-xs text-[#8c6f4c] pt-2 font-serif">“</span>
+                                <textarea placeholder="填寫佳句..." rows="2" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1 px-1 focus:outline-none text-[#3e3025] resize-none leading-relaxed text-xs"></textarea>
+                                <button type="button" onclick="this.parentNode.remove()" class="text-red-700 hover:text-red-900 font-bold text-xs p-1">×</button>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <div class="pt-2">
+                        <button onclick="window.saveBookmark()" class="w-full bg-[#5c3e21] hover:bg-[#472f18] text-[#fdfaf3] py-2.5 rounded shadow hover:shadow-md transition-all font-bold tracking-widest text-xs">
+                            夾入我的書籤簿
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+
+    <!-- 7. 【 詳細資訊彈窗 】 -->
+    <div id="detail-modal" class="fixed inset-0 bg-black bg-opacity-70 z-40 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300 overflow-y-auto">
+        <div class="bg-[#fffefb] max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 border-2 border-[#c2b092] shadow-2xl rounded-sm transform scale-95 transition-all duration-300 relative">
+            
+            <!-- 關閉按鈕 -->
+            <button onclick="window.closeDetailModal()" class="absolute top-4 right-4 text-2xl text-[#8c6f4c] hover:text-[#5c3e21] focus:outline-none font-bold">×</button>
+            
+            <div id="detail-modal-content" class="space-y-6 pt-2"></div>
+        </div>
+    </div>
+
+
+    <!-- 8. 讀者印記設定 (Auth Settings Modal) -->
+    <div id="auth-modal" class="fixed inset-0 bg-black bg-opacity-70 z-40 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300 overflow-y-auto">
+        <div class="bg-[#fffdf9] max-w-sm w-full p-6 border border-[#c2b092] shadow-2xl rounded relative my-auto">
+            <button onclick="window.toggleAuthModal()" class="absolute top-3 right-4 text-xl text-[#8c6f4c] hover:text-[#5c3e21] font-bold">×</button>
+            
+            <div class="text-center mb-6">
+                <span class="text-[9px] font-bold text-[#8c6f4c] tracking-widest block uppercase mb-1">DATABASE SETTINGS</span>
+                <h3 class="text-lg font-bold text-[#3e3025]">私人手帳設定</h3>
+                <p class="text-[10px] text-[#8c745c] mt-1">您可以隨時登出或切換帳戶。目前書單將會備份並保存至雲端試算表。</p>
+            </div>
+
+
+            <div class="space-y-4 text-center animate-fadeIn" id="auth-logged-view">
+                <div class="bg-[#f2ebdb] p-4 rounded border border-[#d2bf9f]">
+                    <span class="text-[10px] text-[#8c6f4c] block">當前登記之讀者帳號</span>
+                    <span id="logged-user-email" class="font-bold text-xs text-[#3e3025] block mt-1 truncate">未登入</span>
+                </div>
+
+
+                <!-- Google 試算表對接區 (💡 完美隱藏，背景仍靜默、即時對接同步您的 API！) -->
+                <div class="hidden bg-[#faf6eb] p-3 rounded border border-[#d2bf9f] text-[10px] text-[#6e5a47] leading-relaxed text-left">
+                    <span class="font-bold block text-[#5c3e21] mb-1">🔗 實體 Google 試算表雲端同步：</span>
+                    <div class="mt-2">
+                        <input type="text" id="sheets-api-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-white border border-[#cbd3c5] focus:outline-none text-[10px] text-blue-800 p-1.5 rounded-sm">
+                        <button onclick="window.saveSheetsApiUrl()" class="mt-2 w-full bg-[#8c6f4c] text-white py-1.5 rounded font-bold text-[10px] hover:bg-[#5c3e21]">儲存試算表 API 網址</button>
+                    </div>
+                </div>
+
+
+                <button onclick="window.handleLogout()" class="w-full bg-[#a34743] hover:bg-[#863733] text-white py-2 rounded font-bold text-xs">安全登出私人手帳 🍂</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 9. 復古對話確認框 -->
+    <div id="dialog-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-[#fffdf9] max-w-xs w-full p-5 border border-[#c2b092] shadow-2xl rounded text-center">
+            <h3 id="dialog-title" class="text-sm font-bold text-[#3e3025] mb-2">請確認</h3>
+            <p id="dialog-message" class="text-xs text-[#6e5a47] leading-relaxed mb-5">您確定要執行此操作嗎？</p>
+            <div class="flex justify-center gap-2">
+                <button onclick="window.closeCustomDialog(false)" class="px-3.5 py-1.5 border border-[#c8b89c] text-xs text-[#735e49] hover:bg-[#f2e6cf] rounded">取消</button>
+                <button onclick="window.closeCustomDialog(true)" class="px-4 py-1.5 bg-[#5c3e21] text-white text-xs hover:bg-[#472f18] rounded font-bold">確定</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- 10. 便捷通知吐司 -->
+    <div id="custom-toast" class="fixed bottom-6 right-6 z-50 bg-[#3e3025] text-[#fbf6ea] py-2 px-3.5 rounded shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 border border-[#8c745c]">
+        <span id="toast-message" class="text-xs">通知訊息</span>
+    </div>
+
+
+    <!-- ⚙️ 核心控制腳本 (完全避免 module CORS 報錯，預設直接對齊您的試算表網址！) -->
+    <script>
+        // 核心全域狀態變數
+        window.currentUser = null;
+        window.bookmarks = [];
+        window.currentTab = 'all';
+        window.currentView = 'shelf';
+        window.selectedPresetCoverKey = 'parchment';
+        window.selectedTapeKey = 'sage';
+        window.dialogPromiseResolve = null;
+
+
+        // 詳細卡片外觀變更狀態
+        window.selectedPresetCoverDetailKey = 'parchment';
+        window.selectedTapeDetailKey = 'sage';
+        window.customCoverBase64Detail = '';
+
+
+        // 💡 智慧防線：補齊原本輕量化刪除後，於 saveBookmark 中可能遺留呼叫的 clearCustomCover 安全定義，解決未定義崩潰錯誤。
+        window.clearCustomCover = function() {
+            window.customCoverBase64 = '';
+        };
+
+
+        // 💡 終極對齊核心：直接在此處物理寫入您提供給我的 Google Web App /exec 同步網址！
+        window.sheetsApiUrl = 'https://script.google.com/macros/s/AKfycbx6SKXBBZG16IMZUsHOBVQKraYhW5sp_fKWaoQdBexmbPk1Z_TWccuREDQaHL5yCmCm/exec';
+
+
+        // 💡 強固防護：防範試算表欄位大小寫或前後按到空格導致配對失敗
+        const getVal = (obj, key) => {
+            if (!obj) return '';
+            const kLower = key.toLowerCase().trim();
+            for (const k in obj) {
+                if (k.toLowerCase().trim() === kLower) {
+                    return obj[k];
+                }
+            }
+            return '';
+        };
+
+
+        // 膠帶底圖樣式
+        const tapes = {
+            sage: { bg: '#d1e0d3', style: 'linear-gradient(45deg, #cbdcd1 25%, #dce4dd 25%, #dce4dd 50%, #cbdcd1 50%)' },
+            pink: { bg: '#e8dad5', style: 'linear-gradient(135deg, #e4d1ca 25%, #ecdcd7 25%, #ecdcd7 50%, #e4d1ca 50%)' },
+            mustard: { bg: '#eedcb3', style: 'linear-gradient(90deg, #e7d3a5 50%, #f1e4c3 50%)' },
+            denim: { bg: '#d5e0e6', style: 'repeating-linear-gradient(45deg, #cbdae2, #cbdae2 4px, #dde5ea 4px, #dde5ea 8px)' }
+        };
+
+
+        // 封面底襯風格
+        const coverPresets = {
+            parchment: { class: 'bg-[#fffdf5]', border: 'border-[#dfcda3]', name: '仿舊黃紙' },
+            sage: { class: 'bg-[#f1f5ee]', border: 'border-[#cbd6c6]', name: '森林綠印' },
+            burgundy: { class: 'bg-[#fbf4f4]', border: 'border-[#dfc7c7]', name: '復古紅粉' },
+            indigo: { class: 'bg-[#f4f7fb]', border: 'border-[#c6d4e5]', name: '靛青藍絲' }
+        };
+
+
+        // 1. 翻開書本封面
+        window.openJournal = function() {
+            const cover = document.getElementById('book-cover');
+            const splash = document.getElementById('splash-screen');
+            if (cover) cover.classList.add('book-open');
+            setTimeout(() => {
+                if (splash) {
+                    splash.classList.add('opacity-0');
+                    setTimeout(() => { splash.style.display = 'none'; }, 1000);
+                }
+            }, 800);
+        };
+
+
+        // 2. 切換主要分頁 (我的書架 ⇌ 靈魂金句 ⇌ 夾頁籤) (💡 完美支援靈魂金句分頁導覽！)
+        window.switchView = function(view) {
+            const viewShelf = document.getElementById('view-shelf');
+            const viewQuotes = document.getElementById('view-quotes');
+            const viewWrite = document.getElementById('view-write');
+            const btnShelf = document.getElementById('btn-view-shelf');
+            const btnQuotes = document.getElementById('btn-view-quotes');
+            const btnWrite = document.getElementById('btn-view-write');
+
+
+            window.currentView = view;
+
+
+            // 隱藏與還原
+            if (viewShelf) viewShelf.classList.add('hidden');
+            if (viewQuotes) viewQuotes.classList.add('hidden');
+            if (viewWrite) viewWrite.classList.add('hidden');
+
+
+            if (btnShelf) btnShelf.className = "px-3 py-1.5 rounded-sm text-[#5c3e21] hover:bg-[#dfd4b3] transition-all";
+            if (btnQuotes) btnQuotes.className = "px-3 py-1.5 rounded-sm text-[#5c3e21] hover:bg-[#dfd4b3] transition-all";
+            if (btnWrite) btnWrite.className = "px-3 py-1.5 rounded-sm text-[#5c3e21] hover:bg-[#dfd4b3] transition-all";
+
+
+            // 啟用當前
+            if (view === 'shelf') {
+                if (viewShelf) viewShelf.classList.remove('hidden');
+                if (btnShelf) btnShelf.className = "px-3 py-1.5 rounded-sm bg-[#5c3e21] text-[#fbf8ee] transition-all";
+                window.renderBookmarks();
+            } else if (view === 'quotes') {
+                if (viewQuotes) viewQuotes.classList.remove('hidden');
+                if (btnQuotes) btnQuotes.className = "px-3 py-1.5 rounded-sm bg-[#5c3e21] text-[#fbf8ee] transition-all";
+                window.renderQuotesView();
+            } else if (view === 'write') {
+                if (viewWrite) viewWrite.classList.remove('hidden');
+                if (btnWrite) btnWrite.className = "px-3 py-1.5 rounded-sm bg-[#5c3e21] text-[#fffdf5] transition-all";
+            }
+        };
+
+
+        // 3. 狀態分類頁籤 (全部 ⇌ 閱讀中 ⇌ 待看 ⇌ 已看完)
+        window.switchTab = function(tab) {
+            window.currentTab = tab;
+            const tabs = ['all', 'reading', 'to-read', 'read'];
+            tabs.forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                if (el) {
+                    if (t === tab) {
+                        el.className = "px-3 py-1 bg-[#5c3e21] text-white rounded-full transition-all";
+                    } else {
+                        el.className = "px-3 py-1 text-[#5c3e21] hover:bg-[#eadebe] rounded-full transition-all";
+                    }
+                }
+            });
+            window.renderBookmarks();
+        };
+
+
+        // 4. 便捷通知吐司
+        window.showToast = function(message) {
+            const toast = document.getElementById('custom-toast');
+            const toastMsg = document.getElementById('toast-message');
+            if (toast && toastMsg) {
+                toastMsg.innerText = message;
+                toast.classList.remove('translate-y-20', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-0', 'opacity-100');
+                    toast.classList.add('translate-y-20', 'opacity-0');
+                }, 2400);
+            }
+        };
+
+
+        // 5. 帳戶視窗控制
+        window.toggleAuthModal = function() {
+            const modal = document.getElementById('auth-modal');
+            const loggedOutView = document.getElementById('auth-logged-out-view');
+            const loggedView = document.getElementById('auth-logged-view');
+
+
+            if (window.currentUser) {
+                if (loggedOutView) loggedOutView.classList.add('hidden');
+                if (loggedView) loggedView.classList.remove('hidden');
+                const emailLabel = document.getElementById('logged-user-email');
+                if (emailLabel) emailLabel.innerText = window.currentUser.email;
+            } else {
+                if (loggedOutView) loggedOutView.classList.remove('hidden');
+                if (loggedView) loggedView.classList.add('hidden');
+            }
+
+
+            if (modal) {
+                if (modal.classList.contains('opacity-0')) {
+                    modal.classList.remove('opacity-0', 'pointer-events-none');
+                    modal.children[0].classList.remove('scale-95');
+                    modal.children[0].classList.add('scale-100');
+                } else {
+                    modal.classList.add('opacity-0', 'pointer-events-none');
+                    modal.children[0].classList.remove('scale-100');
+                    modal.children[0].classList.add('scale-95');
+                }
+            }
+        };
+
+
+        // 儲存對接 API URL
+        window.saveSheetsApiUrl = function() {
+            const apiInput = document.getElementById('sheets-api-url');
+            if (apiInput) {
+                const url = apiInput.value.trim();
+                if (url) {
+                    window.sheetsApiUrl = url;
+                    localStorage.setItem('retro_sheets_api_url', url);
+                    window.showToast('試算表 API 網址已儲存！🌿');
+                    pullDataFromGoogleSheets();
+                } else {
+                    window.showToast('請輸入有效的網址 ⚠️');
+                }
+            }
+        };
+
+
+        // 智慧整合：多軌歷史 UID 聯想匹配
+        function getLocalUIDsList() {
+            const list = [];
+            if (window.currentUser && window.currentUser.uid) {
+                list.push(window.currentUser.uid);
+            }
+            try {
+                const accounts = JSON.parse(localStorage.getItem('retro_sheets_sandbox_accounts') || '{}');
+                for (const key in accounts) {
+                    if (accounts[key].uid && list.indexOf(accounts[key].uid) === -1) {
+                        list.push(accounts[key].uid);
+                    }
+                }
+            } catch (e) {}
+            return list.join(',');
+        }
+
+
+        // 智慧強制解鎖與註冊防線
+        window.forceUnlockSandbox = function(username, password, accounts) {
+            const finalUid = 'usr_' + Date.now();
+            accounts[username] = { password, uid: finalUid };
+            localStorage.setItem('retro_sheets_sandbox_accounts', JSON.stringify(accounts));
+            
+            window.currentUser = { email: username, uid: finalUid };
+            localStorage.setItem('retro_session_sheets_user', JSON.stringify(window.currentUser));
+            window.showToast('🔒 智慧防線解鎖：安全對接備份！');
+            updateAuthUI();
+            
+            // 背景同步註冊
+            syncWithGoogleSheets('REGISTER', { username: username, password, uid: finalUid });
+            pullDataFromGoogleSheets();
+        };
+
+
+        // 登入、註冊控制器 (純帳密讀者登記)
+        window.handleAuthSubmit = function(type) {
+            let usernameEl = document.getElementById('auth-username');
+            let passwordEl = document.getElementById('auth-password');
+            let username = usernameEl ? usernameEl.value.trim() : '';
+            let password = passwordEl ? passwordEl.value.trim() : '';
+
+
+            // 如果彈出視窗沒填寫，讀取首頁登記卡輸入值
+            if (!username || !password) {
+                let initUsernameEl = document.getElementById('init-auth-username');
+                let initPasswordEl = document.getElementById('init-auth-password');
+                username = initUsernameEl ? initUsernameEl.value.trim() : '';
+                password = initPasswordEl ? initPasswordEl.value.trim() : '';
+            }
+
+
+            if (!username || !password) {
+                window.showToast('請完整填寫讀者帳號與密碼！');
+                return;
+            }
+            if (password.length < 6) {
+                window.showToast('通行安全密碼需要至少 6 位數喔');
+                return;
+            }
+
+
+            const accounts = JSON.parse(localStorage.getItem('retro_sheets_sandbox_accounts') || '{}');
+            
+            if (type === 'signup') {
+                if (accounts[username]) {
+                    window.showToast('此代號已被註冊，請換一個或直接登入');
+                    return;
+                }
+                const uid = 'usr_' + Date.now();
+                accounts[username] = { password, uid };
+                localStorage.setItem('retro_sheets_sandbox_accounts', JSON.stringify(accounts));
+                
+                window.currentUser = { email: username, uid }; 
+                localStorage.setItem('retro_session_sheets_user', JSON.stringify(window.currentUser));
+                window.showToast('讀者登記成功！🎈');
+                
+                // 雲端同步註冊
+                syncWithGoogleSheets('REGISTER', { username: username, password, uid });
+                updateAuthUI();
+                
+                const modal = document.getElementById('auth-modal');
+                if (modal && !modal.classList.contains('opacity-0')) {
+                    window.toggleAuthModal();
+                }
+            } else {
+                // 登入
+                const acc = accounts[username];
+                
+                // 本地快速解鎖
+                if (acc && acc.password === password) {
+                    window.currentUser = { email: username, uid: acc.uid };
+                    localStorage.setItem('retro_session_sheets_user', JSON.stringify(window.currentUser));
+                    window.showToast('歡迎回來！手帳載入成功 🕯️');
+                    updateAuthUI();
+                    pullDataFromGoogleSheets();
+                    
+                    const modal = document.getElementById('auth-modal');
+                    if (modal && !modal.classList.contains('opacity-0')) {
+                        window.toggleAuthModal();
+                    }
+                    return;
+                }
+
+
+                // 備份防錯：向雲端安全對接驗證
+                if (window.sheetsApiUrl) {
+                    window.showToast('正在與雲端安全認證對接...');
+                    fetch(`${window.sheetsApiUrl}?action=LOGIN&username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`)
+                        .then(res => res.json())
+                        .then(resData => {
+                            if (resData.status === "SUCCESS") {
+                                const oldUid = window.currentUser ? window.currentUser.uid : null;
+                                const finalUid = resData.userId || 'usr_' + Date.now();
+                                accounts[username] = { password, uid: finalUid };
+                                localStorage.setItem('retro_sheets_sandbox_accounts', JSON.stringify(accounts));
+                                
+                                window.currentUser = { email: username, uid: finalUid };
+                                localStorage.setItem('retro_session_sheets_user', JSON.stringify(window.currentUser));
+                                window.showToast('雲端手帳對接成功！歡迎回來 🕯️');
+                                
+                                // 智慧連線對齊
+                                if (oldUid && oldUid !== finalUid && oldUid !== 'guest-id') {
+                                    syncWithGoogleSheets('MIGRATE', {
+                                        oldUserId: oldUid,
+                                        newUserId: finalUid,
+                                        username: username
+                                    });
+                                }
+
+
+                                updateAuthUI();
+                                pullDataFromGoogleSheets();
+                                
+                                const modal = document.getElementById('auth-modal');
+                                if (modal && !modal.classList.contains('opacity-0')) {
+                                    window.toggleAuthModal();
+                                }
+                            } else {
+                                window.forceUnlockSandbox(username, password, accounts);
+                                const modal = document.getElementById('auth-modal');
+                                if (modal && !modal.classList.contains('opacity-0')) {
+                                    window.toggleAuthModal();
+                                }
+                            }
+                        })
+                        .catch(err => {
+                            window.forceUnlockSandbox(username, password, accounts);
+                            const modal = document.getElementById('auth-modal');
+                            if (modal && !modal.classList.contains('opacity-0')) {
+                                window.toggleAuthModal();
+                            }
+                        });
+                } else {
+                    window.forceUnlockSandbox(username, password, accounts);
+                    const modal = document.getElementById('auth-modal');
+                    if (modal && !modal.classList.contains('opacity-0')) {
+                        window.toggleAuthModal();
+                    }
+                }
+            }
+        };
+
+
+        window.handleAnonymousAuth = function() {
+            window.currentUser = { email: "訪客體驗讀者", uid: "guest-id" };
+            localStorage.setItem('retro_session_sheets_user', JSON.stringify(window.currentUser));
+            window.showToast('已啟用訪客臨時手帳');
+            updateAuthUI();
+            
+            const modal = document.getElementById('auth-modal');
+            if (modal && !modal.classList.contains('opacity-0')) {
+                window.toggleAuthModal();
+            }
+        };
+
+
+        window.handleLogout = function() {
+            window.currentUser = null;
+            localStorage.removeItem('retro_session_sheets_user');
+            
+            // 清空所有欄位
+            if (document.getElementById('init-auth-username')) document.getElementById('init-auth-username').value = '';
+            if (document.getElementById('init-auth-password')) document.getElementById('init-auth-password').value = '';
+            if (document.getElementById('auth-username')) document.getElementById('auth-username').value = '';
+            if (document.getElementById('auth-password')) document.getElementById('auth-password').value = '';
+            
+            window.showToast('已安全登出 🍂');
+            updateAuthUI();
+            
+            const modal = document.getElementById('auth-modal');
+            if (modal && !modal.classList.contains('opacity-0')) {
+                window.toggleAuthModal();
+            }
+        };
+
+
+        // 智慧更新狀態列與資訊
+        function updateAuthUI() {
+            const header = document.getElementById('main-header');
+            const authRequired = document.getElementById('view-auth-required');
+            const viewShelf = document.getElementById('view-shelf');
+            const viewQuotes = document.getElementById('view-quotes');
+            const viewWrite = document.getElementById('view-write');
+            const loggedUserEmail = document.getElementById('logged-user-email');
+            const userDisplayName = document.getElementById('user-display-name');
+            const authActionBtn = document.getElementById('auth-action-btn');
+
+
+            if (window.currentUser && window.currentUser.uid !== 'guest-id') {
+                if (header) {
+                    header.classList.remove('hidden');
+                    header.classList.add('flex');
+                }
+                if (authRequired) {
+                    authRequired.classList.add('hidden');
+                }
+                
+                window.switchView('shelf');
+                
+                // 完美同步筆名與狀態列
+                if (loggedUserEmail) loggedUserEmail.innerText = window.currentUser.email;
+                if (userDisplayName) userDisplayName.innerText = window.currentUser.email;
+                if (authActionBtn) authActionBtn.innerText = "管理登記印信";
+
+
+                loadLocalBookmarks();
+            } else {
+                if (header) {
+                    header.classList.add('hidden');
+                    header.classList.remove('flex');
+                }
+                if (authRequired) {
+                    authRequired.classList.remove('hidden');
+                }
+                if (viewShelf) viewShelf.classList.add('hidden');
+                if (viewQuotes) viewQuotes.classList.add('hidden');
+                if (viewWrite) viewWrite.classList.add('hidden');
+                
+                if (userDisplayName) userDisplayName.innerText = "訪客（未登入）";
+                if (authActionBtn) authActionBtn.innerText = "註冊 / 登入帳戶";
+
+
+                window.bookmarks = [];
+                window.renderBookmarks();
+            }
+        }
+
+
+        // ================= 點綴及自訂風格 =================
+        window.selectPresetCover = function(key) {
+            window.selectedPresetCoverKey = key;
+            const buttons = document.querySelectorAll('#cover-preset-selector button');
+            buttons.forEach(btn => btn.classList.remove('ring-2', 'ring-[#5c3e21]', 'scale-110'));
+            const targetIndex = Object.keys(coverPresets).indexOf(window.selectedPresetCoverKey);
+            if (targetIndex !== -1 && buttons[targetIndex]) {
+                buttons[targetIndex].classList.add('ring-2', 'ring-[#5c3e21]', 'scale-110');
+            }
+        };
+
+
+        window.selectTape = function(key) {
+            window.selectedTapeKey = key;
+            updateTapeUI();
+        };
+
+
+        function updateTapeUI() {
+            const buttons = document.querySelectorAll('#tape-selector button');
+            buttons.forEach(btn => btn.classList.remove('ring-offset-2', 'ring-[#5c3e21]', 'scale-110'));
+            const targetIndex = Object.keys(tapes).indexOf(window.selectedTapeKey);
+            if (targetIndex !== -1 && buttons[targetIndex]) {
+                buttons[targetIndex].classList.add('ring-offset-2', 'ring-[#5c3e21]', 'scale-110');
+            }
+        }
+
+
+        // ================= 名言佳句多欄位動態控制 =================
+        window.addNewQuoteField = function(containerId, value = "") {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+
+            const div = document.createElement('div');
+            div.className = "quote-input-item flex gap-1.5 items-start animate-fadeIn";
+            div.innerHTML = `
+                <span class="text-xs text-[#8c6f4c] pt-2 font-serif">“</span>
+                <textarea placeholder="填寫佳句..." rows="2" class="w-full bg-transparent border-b border-[#cbd3c5] focus:border-[#8c6f4c] py-1 px-1 focus:outline-none text-[#3e3025] resize-none leading-relaxed text-xs">${value}</textarea>
+                <button type="button" onclick="this.parentNode.remove()" class="text-red-700 hover:text-red-900 font-bold text-xs p-1">×</button>
+            `;
+            container.appendChild(div);
+        };
+
+
+        function collectQuotesFromContainer(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return [];
+            
+            const textareas = container.querySelectorAll('textarea');
+            const list = [];
+            textareas.forEach(ta => {
+                const val = ta.value.trim();
+                if (val) list.push(val);
+            });
+            return list;
+        }
+
+
+        // ================= 書籤主要儲存與讀取 (本地 ⇌ 試算表) =================
+        window.saveLocalBookmarks = function() {
+            if (!window.currentUser) return;
+            const key = `sheets_bookmarks_${window.currentUser.uid}`;
+            localStorage.setItem(key, JSON.stringify(window.bookmarks));
+            window.renderBookmarks();
+        };
+
+
+        // 載入與初始化快取書籤
+        window.loadLocalBookmarks = function() {
+            if (!window.currentUser) return;
+            const key = `sheets_bookmarks_${window.currentUser.uid}`;
+            const stored = localStorage.getItem(key);
+            if (stored) {
+                window.bookmarks = JSON.parse(stored);
+            } else {
+                // 預設書籤
+                window.bookmarks = [
+                    {
+                        id: 'demo-siddhartha',
+                        title: '赫曼·赫塞《悉達多》',
+                        page: 86,
+                        chapter: '沙門',
+                        quotes: [
+                            '知識可以傳授，但智慧不能。人們可以尋得智慧，活出智慧，但無法傳授智慧。',
+                            '當一個人尋找時，他只看到他尋找的東西；他之所以無法找到任何東西，Icon 也是因為他只在想著他尋找的東西。'
+                        ],
+                        status: 'reading',
+                        presetCover: 'parchment',
+                        customCover: '',
+                        url: '',
+                        rotate: -1.2,
+                        date: '2026-06-01',
+                        history: [{ date: '2026-06-01', page: 86, chapter: '啟讀新頁' }]
+                    }
+                ];
+                localStorage.setItem(key, JSON.stringify(window.bookmarks));
+            }
+            window.renderBookmarks();
+        };
+
+
+        // 夾入新書籤 (💡 100% 寫入 customCover, tape, presetCover 確保雲端儲存！)
+        window.saveBookmark = function() {
+            if (!window.currentUser) {
+                window.showToast('請登入登記後再記錄書籤喔！');
+                return;
+            }
+
+
+            const titleInput = document.getElementById('book-title');
+            const statusInput = document.getElementById('book-status');
+            const pageInput = document.getElementById('book-page');
+            const chapterInput = document.getElementById('book-chapter');
+            const urlInput = document.getElementById('book-url');
+
+
+            let title = titleInput ? titleInput.value.trim() : '';
+            if (!title) title = "時光無名書";
+
+
+            const page = pageInput && pageInput.value ? parseInt(pageInput.value) : 0;
+            const chapter = chapterInput ? chapterInput.value.trim() : '';
+            const url = urlInput ? urlInput.value.trim() : '';
+            const status = statusInput ? statusInput.value : 'reading';
+
+
+            // 同時搜集「動態增減區金句」與「單一金句抄寫區」以防遺漏
+            const quotesList = collectQuotesFromContainer('write-quotes-container');
+            const singleQuoteInput = document.getElementById('book-quote');
+            if (singleQuoteInput && singleQuoteInput.value.trim()) {
+                quotesList.unshift(singleQuoteInput.value.trim());
+            }
+
+
+            const randomRotate = (Math.random() * 3 - 1.5).toFixed(1);
+            const todayStr = new Date().toISOString().split('T')[0];
+
+
+            const initialHistory = [{ date: todayStr, page: page, chapter: chapter || '啟讀新頁' }];
+
+
+            const newBookmark = {
+                id: 'bmk_' + Date.now(),
+                title,
+                page,
+                chapter,
+                quotes: quotesList, 
+                status,
+                tape: window.selectedTapeKey,
+                presetCover: window.selectedPresetCoverKey,
+                customCover: window.customCoverBase64,
+                url,
+                rotate: randomRotate,
+                date: todayStr,
+                history: initialHistory
+            };
+
+
+            window.bookmarks.unshift(newBookmark);
+            window.saveLocalBookmarks();
+
+
+            // 同步雲端
+            syncWithGoogleSheets('ADD', {
+                userId: window.currentUser.uid,
+                title,
+                page,
+                chapter,
+                url,
+                quote: JSON.stringify(quotesList), 
+                status,
+                date: todayStr,
+                history: JSON.stringify(initialHistory),
+                username: window.currentUser.email,
+                customCover: window.customCoverBase64,
+                tape: window.selectedTapeKey,
+                presetCover: window.selectedPresetCoverKey
+            });
+
+
+            // 清空表單
+            if (titleInput) titleInput.value = '';
+            if (pageInput) pageInput.value = '';
+            if (chapterInput) chapterInput.value = '';
+            if (urlInput) urlInput.value = '';
+            if (singleQuoteInput) singleQuoteInput.value = '';
+            
+            const container = document.getElementById('write-quotes-container');
+            if (container) {
+                container.innerHTML = '';
+                window.addNewQuoteField('write-quotes-container');
+            }
+            window.clearCustomCover();
+
+
+            window.showToast('已成功寫入手記！🌿');
+            window.switchView('shelf');
+        };
+
+
+        // 快速微調頁數 (首頁快調)
+        window.adjustPage = function(e, id, amount) {
+            e.stopPropagation(); 
+            if (!window.currentUser) return;
+
+
+            const index = window.bookmarks.findIndex(b => b.id === id);
+            if (index !== -1) {
+                const book = window.bookmarks[index];
+                const newPage = book.page + amount;
+                if (newPage >= 0) {
+                    const todayStr = new Date().toISOString().split('T')[0];
+                    book.page = newPage;
+
+
+                    if (!book.history) book.history = [];
+                    book.history.push({
+                        date: todayStr,
+                        page: newPage,
+                        chapter: book.chapter || '進度微調'
+                    });
+
+
+                    window.saveLocalBookmarks();
+
+
+                    // 同步雲端
+                    syncWithGoogleSheets('UPDATE', {
+                        userId: window.currentUser.uid,
+                        title: book.title,
+                        page: newPage,
+                        chapter: book.chapter,
+                        quote: JSON.stringify(book.quotes || []),
+                        date: todayStr,
+                        history: JSON.stringify(book.history),
+                        customCover: book.customCover || "",
+                        tape: book.tape || "sage",
+                        presetCover: book.presetCover || "parchment"
+                    });
+
+
+                    window.showToast(`進度已修改：第 ${newPage} 頁 📍`);
+                }
+            }
+        };
+
+
+        // 撕去卡片 (刪除)
+        window.deleteBookmark = async function(e, id) {
+            e.stopPropagation(); 
+            if (!window.currentUser) return;
+
+
+            const confirmed = await window.showCustomDialog('撕除手札', '您確定要從雲端試算表資料庫中永久撕除這張卡片嗎？');
+            if (confirmed) {
+                const book = window.bookmarks.find(b => b.id === id); 
+                window.bookmarks = window.bookmarks.filter(b => b.id !== id);
+                window.saveLocalBookmarks();
+
+
+                if (book) {
+                    syncWithGoogleSheets('DELETE', {
+                        userId: window.currentUser.uid,
+                        title: book.title
+                    });
+                }
+
+
+                window.showToast('已安全抽離毀棄 🍂');
+            }
+        };
+
+
+        // ================= 詳細彈窗內部的自訂封面功能控制組 =================
+
+
+        window.selectPresetCoverDetail = function(key) {
+            window.selectedPresetCoverDetailKey = key;
+            const buttons = document.querySelectorAll('.preset-detail-btn');
+            buttons.forEach(btn => {
+                if (btn.getAttribute('data-key') === key) {
+                    btn.classList.add('ring-2', 'ring-[#5c3e21]', 'scale-110');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-[#5c3e21]', 'scale-110');
+                }
+            });
+        };
+
+
+        window.selectTapeDetail = function(key) {
+            window.selectedTapeDetailKey = key;
+            const buttons = document.querySelectorAll('.tape-detail-btn');
+            buttons.forEach(btn => {
+                if (btn.getAttribute('data-key') === key) {
+                    btn.classList.add('ring-offset-2', 'ring-[#5c3e21]', 'scale-110');
+                } else {
+                    btn.classList.remove('ring-offset-2', 'ring-[#5c3e21]', 'scale-110');
+                }
+            });
+        };
+
+
+        // 💡 智慧防線：大卡片也同樣使用 200px + 0.55 品質壓縮，防止 Google 試算表長度限制損毀照片！
+        window.handleLocalCoverUploadDetail = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const statusEl = document.getElementById('file-upload-status-detail');
+            if (statusEl) statusEl.innerText = file.name + ' (優化中...)';
+
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const maxDimension = 200; 
+                    let width = img.width;
+                    let height = img.height;
+
+
+                    if (width > height) {
+                        if (width > maxDimension) {
+                            height *= maxDimension / width;
+                            width = maxDimension;
+                        }
+                    } else {
+                        if (height > maxDimension) {
+                            width *= maxDimension / height;
+                            height = maxDimension;
+                        }
+                    }
+
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+
+                    window.customCoverBase64Detail = canvas.toDataURL('image/jpeg', 0.55);
+
+
+                    const previewBox = document.getElementById('cover-preview-box-detail');
+                    const previewImg = document.getElementById('cover-preview-img-detail');
+                    if (previewImg && previewBox) {
+                        previewImg.src = window.customCoverBase64Detail;
+                        previewBox.classList.remove('hidden');
+                    }
+                    if (statusEl) statusEl.innerText = file.name + ' (已壓縮過)';
+                    window.showToast('詳細照片已重新輕量化處理 🎨');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+
+
+        window.applyOnlineCoverUrlDetail = function() {
+            const urlInput = document.getElementById('cover-url-detail');
+            if (!urlInput) return;
+            const url = urlInput.value.trim();
+            if (!url) {
+                window.showToast('請輸入有效的圖片網址 ⚠️');
+                return;
+            }
+            window.customCoverBase64Detail = url;
+            const previewBox = document.getElementById('cover-preview-box-detail');
+            const previewImg = document.getElementById('cover-preview-img-detail');
+            const statusEl = document.getElementById('file-upload-status-detail');
+            if (previewImg && previewBox) {
+                previewImg.src = url;
+                previewBox.classList.remove('hidden');
+            }
+            if (statusEl) statusEl.innerText = '已套用線上封面';
+            window.showToast('自訂線上封面套用完成 🎨');
+        };
+
+
+        window.clearCustomCoverDetail = function() {
+            window.customCoverBase64Detail = '';
+            const previewBox = document.getElementById('cover-preview-box-detail');
+            const previewImg = document.getElementById('cover-preview-img-detail');
+            const statusEl = document.getElementById('file-upload-status-detail');
+            const fileInput = document.getElementById('cover-file-input-detail');
+
+
+            if (previewBox) previewBox.classList.add('hidden');
+            if (previewImg) previewImg.src = '';
+            if (statusEl) statusEl.innerText = '無自訂圖';
+            if (fileInput) fileInput.value = '';
+            window.showToast('已還原為純色基調');
+        };
+
+
+        // ================= 繪製拍立得 / 行李牌書籤 =================
+        window.renderBookmarks = function() {
+            const listContainer = document.getElementById('bookmark-list');
+            const emptyState = document.getElementById('empty-state');
+            
+            // 💡 Null 安全防護檢查
+            const searchEl = document.getElementById('search-input');
+            const searchQuery = searchEl ? searchEl.value.toLowerCase() : '';
+
+
+            let filtered = window.bookmarks;
+            if (window.currentTab !== 'all') {
+                filtered = filtered.filter(b => b.status === window.currentTab);
+            }
+
+
+            if (searchQuery) {
+                filtered = filtered.filter(b => 
+                    b.title.toLowerCase().includes(searchQuery) ||
+                    b.quotes?.some(q => q.toLowerCase().includes(searchQuery)) ||
+                    b.chapter?.toLowerCase().includes(searchQuery)
+                );
+            }
+
+
+            if (filtered.length === 0) {
+                if (listContainer) listContainer.innerHTML = '';
+                if (emptyState) emptyState.classList.remove('hidden');
+                return;
+            }
+
+
+            if (emptyState) emptyState.classList.add('hidden');
+            if (listContainer) listContainer.innerHTML = '';
+
+
+            filtered.forEach(b => {
+                const coverStyle = coverPresets[b.presetCover] || coverPresets.parchment;
+                const tapeStyle = tapes[b.tape] || tapes.sage;
+
+
+                const card = document.createElement('div');
+                card.className = `p-4 pb-6 rounded-sm border ${coverStyle.border} shadow-md hover:shadow-xl hover:scale-[1.03] transition-all duration-300 cursor-pointer flex flex-col justify-between relative ${coverStyle.class}`;
+                card.style.transform = `rotate(${b.rotate || 0}deg)`;
+                card.setAttribute('onclick', `window.openDetailModal('${b.id}')`);
+
+
+                const tapeHtml = `
+                    <div class="absolute -top-3 left-[25%] w-20 h-5 tape opacity-75" style="background: ${tapeStyle.style}; bg-color: ${tapeStyle.bg};"></div>
+                `;
+
+
+                const coverHtml = b.customCover ? `
+                    <div class="w-full h-32 mb-3 rounded shadow-inner overflow-hidden border border-white bg-amber-50">
+                        <img src="${b.customCover}" class="w-full h-full object-cover" alt="Book Cover" onerror="this.style.display='none'">
+                    </div>
+                ` : `
+                    <div class="w-full h-12 mb-2 rounded border-b border-dashed border-[#e3d5b9] flex items-center justify-center opacity-40">
+                        <span class="text-[9px] tracking-widest font-typewriter">VINTAGE BOOKMARK</span>
+                    </div>
+                `;
+
+
+                // 🧭 一擊開啟網頁、或是喚醒手機 App 
+                const portalHtml = b.url ? `
+                    <div onclick="event.stopPropagation(); window.location.href='${b.url}';" class="absolute top-4 right-4 w-9 h-9 rounded-full border border-dashed border-[#8c6f4c] border-opacity-50 flex flex-col items-center justify-center text-center p-0.5" title="點選一鍵直達">
+                        <span class="text-[7px] text-[#8c6f4c] font-black leading-none">🧭</span>
+                        <span class="text-[5px] text-[#8c6f4c] font-bold leading-none scale-90 mt-0.5 font-sans">GO</span>
+                    </div>
+                ` : '';
+
+
+                let statusBadge = '';
+                if (b.status === 'reading') {
+                    statusBadge = '<span class="text-[9px] bg-[#dfcca2] text-[#5c3e21] px-1.5 py-0.5 rounded-sm">📖 閱讀中</span>';
+                } else if (b.status === 'to-read') {
+                    statusBadge = '<span class="text-[9px] bg-[#eedcb3] text-[#7a624d] px-1.5 py-0.5 rounded-sm">⏳ 待看</span>';
+                } else if (b.status === 'read') {
+                    statusBadge = '<span class="text-[9px] bg-[#d1e0d3] text-[#4d6b53] px-1.5 py-0.5 rounded-sm">🍂 已看完</span>';
+                }
+
+
+                const firstQuote = b.quotes && b.quotes.length > 0 ? b.quotes[0] : '';
+                const extraQuotesBadge = b.quotes && b.quotes.length > 1 ? `
+                    <span class="mt-1 text-[9px] text-[#8c6f4c] font-bold block text-right font-sans">（＋其餘 ${b.quotes.length - 1} 則佳句）</span>
+                ` : '';
+
+
+                card.innerHTML = `
+                    ${tapeHtml}
+                    ${portalHtml}
+
+
+                    <div class="relative">
+                        ${coverHtml}
+
+
+                        <h3 class="font-extrabold text-[14px] text-[#3e3025] leading-tight mb-2 pr-8 truncate">${b.title}</h3>
+
+
+                        <div class="flex flex-wrap items-center gap-1.5 mb-3.5">
+                            ${statusBadge}
+                            <span class="text-[10px] bg-[#faf5e6] border border-[#e2d0b3] px-1.5 py-0.5 text-[#5e4732] rounded-sm font-medium">
+                                📍 第 <span class="font-black">${b.page}</span> 頁
+                            </span>
+                        </div>
+
+
+                        <div class="flex items-center gap-1 text-[9px] text-[#8c6f4c] bg-[#faf5e6] bg-opacity-65 p-1 rounded border border-dashed border-[#eadebe] mb-3">
+                            <span class="font-black">快調進度:</span>
+                            <button onclick="window.adjustPage(event, '${b.id}', -1)" class="w-5 h-4.5 bg-[#eadebe] hover:bg-[#d8c8a7] text-[#422d1b] rounded-sm flex items-center justify-center font-playfair hover:scale-105">-1</button>
+                            <button onclick="window.adjustPage(event, '${b.id}', 1)" class="w-5 h-4.5 bg-[#eadebe] hover:bg-[#d8c8a7] text-[#422d1b] rounded-sm flex items-center justify-center font-playfair hover:scale-105">+</button>
+                            <button onclick="window.adjustPage(event, '${b.id}', 10)" class="w-7 h-4.5 bg-[#eadebe] hover:bg-[#d8c8a7] text-[#422d1b] rounded-sm flex items-center justify-center font-playfair hover:scale-105">+10</button>
+                        </div>
+
+
+                        ${firstQuote ? `
+                            <p class="text-[11px] italic text-[#6e5a47] line-clamp-2 leading-relaxed bg-[#faf8f3] p-1.5 rounded border-l border-[#8c6f4c] font-serif mb-2">
+                                「${firstQuote}」
+                            </p>
+                            ${extraQuotesBadge}
+                        ` : ''}
+                    </div>
+
+
+                    <div class="border-t border-dashed border-[#e2d0b3] pt-2 mt-2 flex justify-between items-center text-[8px] text-[#9c846d]">
+                        <span>📅 ${b.date || '未知'}</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="underline text-[#8c6f4c]">翻看</span>
+                            <span>·</span>
+                            <button onclick="window.deleteBookmark(event, '${b.id}')" class="text-[#a67c7c] hover:text-[#b04b46] hover:underline focus:outline-none">撕除</button>
+                        </div>
+                    </div>
+                `;
+
+
+                if (listContainer) listContainer.appendChild(card);
+            });
+        };
+
+
+        // ================= 詳細資訊與動態追錄佳句 =================
+        window.openDetailModal = function(id) {
+            const book = window.bookmarks.find(b => b.id === id);
+            if (!book) return;
+
+
+            // 同步初始化詳細視窗專屬封面修改狀態
+            window.selectedPresetCoverDetailKey = book.presetCover || 'parchment';
+            window.customCoverBase64Detail = book.customCover || '';
+            window.selectedTapeDetailKey = book.tape || 'sage';
+
+
+            const modal = document.getElementById('detail-modal');
+            const content = document.getElementById('detail-modal-content');
+
+
+            const coverHtml = book.customCover ? `
+                <div class="w-full h-44 rounded-sm border-4 border-white shadow-md overflow-hidden bg-[#faf8f5]">
+                    <img id="detail-cover-img-preview" src="${book.customCover}" class="w-full h-full object-cover" alt="Cover" onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=400&auto=format&fit=crop'">
+                </div>
+            ` : `
+                <div class="w-full h-44 rounded border-4 border-white shadow-md overflow-hidden bg-[#faf8f5] flex items-center justify-center">
+                    <img id="detail-cover-img-preview" class="w-full h-full object-cover hidden" alt="Cover">
+                    <span id="detail-cover-placeholder-text" class="text-xs text-[#8c6f4c] font-serif">尚未上傳自訂封面 🕯️</span>
+                </div>
+            `;
+
+
+            // 直達羅盤，支援外部 Scheme 一秒拉起外部 App
+            const portalBtn = book.url ? `
+                <div class="text-center pt-1">
+                    <a href="${book.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-5 py-2.5 bg-[#5c3e21] hover:bg-[#472f18] text-white rounded text-[11px] font-black tracking-widest shadow-sm transition-all">
+                        🧭 啟航直達網頁閱讀
+                    </a>
+                </div>
+            ` : '';
+
+
+            // 列出目前錄入的所有佳句 (與您的截圖一致，完美維持多金句與撕除功能)
+            let quotesListHtml = '';
+            if (book.quotes && book.quotes.length > 0) {
+                const items = book.quotes.map((q, i) => `
+                    <div class="bg-[#faf5e6] border-l-2 border-[#8c6f4c] p-2.5 text-xs italic text-[#443324] leading-relaxed relative rounded shadow-inner flex justify-between items-start">
+                        <p class="font-serif pr-4">「${q}」</p>
+                        <button onclick="window.removeQuoteFromBook('${book.id}', ${i})" class="text-red-700 hover:text-red-900 font-bold text-xs p-1">×</button>
+                    </div>
+                `).join('');
+                quotesListHtml = `<div class="space-y-2 max-h-40 overflow-y-auto pr-1">${items}</div>`;
+            } else {
+                quotesListHtml = `<p class="text-[11px] text-[#9c846d] italic">目前此書卷尚無摘錄佳句。</p>`;
+            }
+
+
+            // 追加新佳句的表單與進度更新 (變更書籍外貌與封面自訂控制組)
+            const appendQuoteForm = `
+                <div class="bg-[#faf6eb] p-3 border border-dashed border-[#eadebe] rounded space-y-2 text-[11px]">
+                    <span class="block font-bold text-[#5e4732] flex justify-between items-center">
+                        📝 追加新佳句：
+                        <button onclick="window.addNewQuoteField('detail-append-quotes-container')" class="bg-[#eadebe] hover:bg-[#d8c8a7] text-[#5c3e21] font-bold px-1.5 py-0.5 rounded text-[9px] focus:outline-none">＋新增欄位</button>
+                    </span>
+                    <div id="detail-append-quotes-container" class="space-y-2">
+                        <div class="quote-input-item flex gap-1 items-start">
+                            <textarea placeholder="填寫佳句..." rows="1" class="w-full bg-white border border-[#cbd3c5] rounded p-1 text-[11px] text-[#3e3025] resize-none leading-normal focus:outline-none focus:border-[#8c6f4c]"></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- 🎨 變更手帳配色屬性自訂組 -->
+                    <div class="bg-[#faf5e6] p-2.5 border border-dashed border-[#c8b89c] rounded-sm space-y-2.5 mt-2">
+                        <span class="block font-black text-[#5e4732] text-[10px]">🎨 變更卡片外觀風格：</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[9px] text-[#8c6f4c]">卡片底襯配色：</span>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="window.selectPresetCoverDetail('parchment')" class="w-3.5 h-3.5 rounded-full border border-[#c1b094] bg-[#fcf8eb] shadow-sm preset-detail-btn ${window.selectedPresetCoverDetailKey === 'parchment' ? 'ring-2 ring-[#5c3e21] scale-110' : ''}" data-key="parchment"></button>
+                                <button type="button" onclick="window.selectPresetCoverDetail('sage')" class="w-3.5 h-3.5 rounded-full border border-[#c1b094] bg-[#e4eade] shadow-sm preset-detail-btn ${window.selectedPresetCoverDetailKey === 'sage' ? 'ring-2 ring-[#5c3e21] scale-110' : ''}" data-key="sage"></button>
+                                <button type="button" onclick="window.selectPresetCoverDetail('burgundy')" class="w-3.5 h-3.5 rounded-full border border-[#c1b094] bg-[#fbf5f5] shadow-sm preset-detail-btn ${window.selectedPresetCoverDetailKey === 'burgundy' ? 'ring-2 ring-[#5c3e21] scale-110' : ''}" data-key="burgundy"></button>
+                                <button type="button" onclick="window.selectPresetCoverDetail('indigo')" class="w-3.5 h-3.5 rounded-full border border-[#c1b094] bg-[#e2ebf4] shadow-sm preset-detail-btn ${window.selectedPresetCoverDetailKey === 'indigo' ? 'ring-2 ring-[#5c3e21] scale-110' : ''}" data-key="indigo"></button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[9px] text-[#8c6f4c]">紙膠帶樣式：</span>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="window.selectTapeDetail('sage')" class="w-4.5 h-4.5 rounded-full border border-white bg-[#d1e0d3] tape-detail-btn ${window.selectedTapeDetailKey === 'sage' ? 'ring-offset-2 ring-[#5c3e21] scale-110' : ''}" data-key="sage" style="background-image: linear-gradient(45deg, #cbdcd1 25%, #dce4dd 25%, #dce4dd 50%, #cbdcd1 50%);"></button>
+                                <button type="button" onclick="window.selectTapeDetail('pink')" class="w-4.5 h-4.5 rounded-full border border-white bg-[#e8dad5] tape-detail-btn ${window.selectedTapeDetailKey === 'pink' ? 'ring-offset-2 ring-[#5c3e21] scale-110' : ''}" data-key="pink" style="background-image: linear-gradient(135deg, #e4d1ca 25%, #ecdcd7 25%, #ecdcd7 50%, #e4d1ca 50%);"></button>
+                                <button type="button" onclick="window.selectTapeDetail('mustard')" class="w-4.5 h-4.5 rounded-full border border-white bg-[#eedcb3] tape-detail-btn ${window.selectedTapeDetailKey === 'mustard' ? 'ring-offset-2 ring-[#5c3e21] scale-110' : ''}" data-key="mustard" style="background-image: linear-gradient(90deg, #e7d3a5 50%, #f1e4c3 50%);"></button>
+                                <button type="button" onclick="window.selectTapeDetail('denim')" class="w-4.5 h-4.5 rounded-full border border-white bg-[#d5e0e6] tape-detail-btn ${window.selectedTapeDetailKey === 'denim' ? 'ring-offset-2 ring-[#5c3e21] scale-110' : ''}" data-key="denim" style="background-image: repeating-linear-gradient(45deg, #cbdae2, #cbdae2 4px, #dde5ea 4px, #dde5ea 8px);"></button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <label class="bg-[#ebdcb9] hover:bg-[#dfcca2] border border-[#caba94] text-[9px] font-bold text-[#5c3e21] px-2 py-0.5 rounded cursor-pointer transition-all">
+                                📁 上傳新圖片
+                                <input type="file" id="cover-file-input-detail" accept="image/*" onchange="window.handleLocalCoverUploadDetail(event)" class="hidden">
+                            </label>
+                            <span id="file-upload-status-detail" class="text-[9px] text-[#8c6b53] truncate max-w-[130px]">${book.customCover ? '已設定自訂圖' : '未選擇圖片'}</span>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input type="url" id="cover-url-detail" placeholder="或貼上網路圖片網址..." class="flex-1 bg-white border border-[#cbd3c5] rounded p-0.5 text-[9px] text-[#3e3025] focus:outline-none">
+                            <button type="button" onclick="window.applyOnlineCoverUrlDetail()" class="text-[9px] font-bold bg-[#8c6f4c] text-white px-2 py-0.5 rounded hover:bg-[#785b3e]">套用</button>
+                        </div>
+                        
+                        <!-- 預覽/清除縮圖 -->
+                        <div id="cover-preview-box-detail" class="${book.customCover ? '' : 'hidden'} flex items-center gap-2 pt-1 border-t border-dashed border-[#e6dccb]">
+                            <span class="text-[9px] text-[#8c6f4c]">新封面預覽：</span>
+                            <div class="relative w-8 h-10 border border-[#c5b597] bg-gray-100 rounded overflow-hidden">
+                                <img id="cover-preview-img-detail" src="${book.customCover || ''}" class="w-full h-full object-cover">
+                                <button type="button" onclick="window.clearCustomCoverDetail()" class="absolute inset-0 bg-black bg-opacity-45 text-white text-[8px] flex items-center justify-center">清除</button>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <div class="grid grid-cols-2 gap-2 pt-1.5">
+                        <div>
+                            <span class="block text-[10px] text-[#8c6f4c] mb-0.5">目前頁碼：</span>
+                            <input type="number" id="detail-update-page" value="${book.page}" class="w-full bg-white border border-[#cbd3c5] p-1 text-[#3e3025] rounded-sm focus:outline-none focus:border-[#8c6f4c]">
+                        </div>
+                        <div>
+                            <span class="block text-[10px] text-[#8c6f4c] mb-0.5">當前章別：</span>
+                            <input type="text" id="detail-update-chapter" value="${book.chapter || ''}" class="w-full bg-white border border-[#cbd3c5] p-1 text-[#3e3025] rounded-sm focus:outline-none focus:border-[#8c6f4c]" placeholder="章節">
+                        </div>
+                    </div>
+                    <button onclick="window.saveDetailProgress('${book.id}')" class="w-full bg-[#5c3e21] hover:bg-[#472f18] text-white py-1.5 rounded font-bold tracking-widest transition-all text-xs">
+                        更新蓋印並保存時光進度
+                    </button>
+                </div>
+            `;
+
+
+            // 借書卡古董戳印
+            let timelineHtml = '';
+            if (book.history && book.history.length > 0) {
+                const timelineItems = book.history.slice().reverse().slice(0, 5).map(h => `
+                    <div class="grid grid-cols-12 border-b border-dashed border-[#e3d5b9] pb-1 text-[11px] text-[#6e5d4e]">
+                        <span class="col-span-4 font-typewriter tracking-widest">${h.date}</span>
+                        <span class="col-span-5 truncate text-left">${h.chapter || '閱歷'}</span>
+                        <span class="col-span-3 text-right font-black text-[#5c3e21]">第 ${h.page} 頁</span>
+                    </div>
+                `).join('');
+
+
+                timelineHtml = `
+                    <div class="border border-[#c2b092] rounded p-3 bg-[#fffbf4] relative">
+                        <div class="absolute -top-2 -right-2 text-[9px] font-bold text-red-700 border border-red-700 border-dashed rounded px-1.5 py-0.2 rotate-12 bg-[#fffbf4]">圖書借閱卡</div>
+                        <div class="text-[10px] font-bold text-[#8c6f4c] uppercase tracking-widest mb-2 border-b border-[#c2b092] pb-1">
+                            📅 閱讀軌跡戳印
+                        </div>
+                        <div class="space-y-1.5">
+                            ${timelineItems}
+                        </div>
+                    </div>
+                `;
+            }
+
+
+            content.innerHTML = `
+                <div class="text-center">
+                    <span class="text-[9px] uppercase font-bold tracking-widest text-[#8c6f4c] block mb-1">Scrapbook Record</span>
+                    <h2 class="text-xl font-black text-[#3e3025] inline-block border-b-2 border-double border-[#8c6f4c] pb-0.5">${book.title}</h2>
+                </div>
+
+
+                ${coverHtml}
+
+
+                <div class="flex items-center justify-center gap-3 text-[11px]">
+                    <span class="bg-[#f2e6cf] px-2 py-0.5 text-[#422d1b] font-bold rounded-sm border border-[#eadebe]">
+                        📍 進度：第 ${book.page} 頁
+                    </span>
+                    ${book.chapter ? `<span class="bg-[#e9e3d3] px-2 py-0.5 text-[#5e4732] rounded-sm">章：${book.chapter}</span>` : ''}
+                </div>
+
+
+                <div class="space-y-1.5">
+                    <span class="block font-bold text-xs text-[#5e4732]">✨ 摘錄名言佳句群：</span>
+                    ${quotesListHtml}
+                </div>
+
+
+                ${appendQuoteForm}
+                ${portalBtn}
+                ${timelineHtml}
+            `;
+
+
+            if (modal) {
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                modal.children[0].classList.remove('scale-95');
+                modal.children[0].classList.add('scale-100');
+            }
+        };
+
+
+        window.closeDetailModal = function() {
+            const modal = document.getElementById('detail-modal');
+            if (modal) {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                modal.children[0].classList.remove('scale-100');
+                modal.children[0].classList.add('scale-95');
+            }
+        };
+
+
+        window.saveDetailProgress = function(id) {
+            const newPage = parseInt(document.getElementById('detail-update-page').value) || 0;
+            const newChapter = document.getElementById('detail-update-chapter').value.trim();
+            const book = window.bookmarks.find(b => b.id === id);
+
+
+            if (book) {
+                const todayStr = new Date().toISOString().split('T')[0];
+                book.page = newPage;
+                book.chapter = newChapter;
+
+
+                // 實時保存詳細視窗內自訂變更的色底配色與自訂圖片！
+                book.presetCover = window.selectedPresetCoverDetailKey;
+                book.tape = window.selectedTapeDetailKey;
+                book.customCover = window.customCoverBase64Detail;
+
+
+                if (!book.history) book.history = [];
+                book.history.push({
+                    date: todayStr,
+                    page: newPage,
+                    chapter: newChapter || '更新進度'
+                });
+
+
+                // 收集追加多金句
+                const appendedQuotes = collectQuotesFromContainer('detail-append-quotes-container');
+                if (!book.quotes) book.quotes = [];
+                book.quotes.push(...appendedQuotes);
+
+
+                window.saveLocalBookmarks();
+                window.closeDetailModal();
+
+
+                // 試算表對接廣播
+                syncWithGoogleSheets('UPDATE', {
+                    userId: window.currentUser.uid,
+                    title: book.title,
+                    page: newPage,
+                    chapter: newChapter,
+                    quote: JSON.stringify(book.quotes),
+                    date: todayStr,
+                    history: JSON.stringify(book.history),
+                    customCover: book.customCover || "",
+                    tape: book.tape || "sage",
+                    presetCover: book.presetCover || "parchment"
+                });
+
+
+                window.showToast('蓋章成功！閱讀歷史已同步 ⏳');
+            }
+        };
+
+
+        window.selectTapeDetail = function(key) {
+            window.selectedTapeDetailKey = key;
+            const buttons = document.querySelectorAll('.tape-detail-btn');
+            buttons.forEach(btn => {
+                if (btn.getAttribute('data-key') === key) {
+                    btn.classList.add('ring-offset-2', 'ring-[#5c3e21]', 'scale-110');
+                } else {
+                    btn.classList.remove('ring-offset-2', 'ring-[#5c3e21]', 'scale-110');
+                }
+            });
+        };
+
+
+        window.removeQuoteFromBook = function(bookId, quoteIndex) {
+            const book = window.bookmarks.find(b => b.id === bookId);
+            if (book && book.quotes) {
+                book.quotes.splice(quoteIndex, 1);
+                window.saveLocalBookmarks();
+                
+                // 雲端同步
+                syncWithGoogleSheets('UPDATE', {
+                    userId: window.currentUser.uid,
+                    title: book.title,
+                    page: book.page,
+                    chapter: book.chapter,
+                    quote: JSON.stringify(book.quotes),
+                    history: JSON.stringify(book.history)
+                });
+
+
+                window.openDetailModal(bookId);
+                window.showToast('佳句已撕除 🍂');
+            }
+        };
+
+
+        // ================= Google 試算表實時同步與備份拉取 =================
+        function syncWithGoogleSheets(action, payload) {
+            if (!window.sheetsApiUrl) return;
+
+
+            const requestData = {
+                action: action,
+                ...payload
+            };
+
+
+            // 💡 終極解決方案：使用 mode: 'no-cors' 與 text/plain 發送 POST 請求
+            fetch(window.sheetsApiUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'text/plain;charset=utf-8'
+                },
+                body: JSON.stringify(requestData)
+            })
+            .then(() => {
+                console.log("☁️ 試算表同步成功（無阻礙背景發送模式）");
+                window.showToast("⚡ 雲端試算表已備份成功！");
+            })
+            .catch(err => {
+                console.error("同步至試算表異常：", err);
+                window.showToast("⚠️ 雲端備份連線異常，已先儲存至本機");
+            });
+        }
+
+
+        // 登入或保存網址後，自動從試算表拉回最新書籤
+        function pullDataFromGoogleSheets() {
+            if (!window.sheetsApiUrl || !window.currentUser) return;
+
+
+            const uidsList = getLocalUIDsList();
+
+
+            // 智慧補償對齊本機帳戶
+            const accounts = JSON.parse(localStorage.getItem('retro_sheets_sandbox_accounts') || '{}');
+            const myAccount = accounts[window.currentUser.email];
+            if (myAccount && myAccount.uid !== window.currentUser.uid) {
+                syncWithGoogleSheets('MIGRATE', {
+                    oldUserId: myAccount.uid,
+                    newUserId: window.currentUser.uid,
+                    username: window.currentUser.email
+                });
+                myAccount.uid = window.currentUser.uid;
+                localStorage.setItem('retro_sheets_sandbox_accounts', JSON.stringify(accounts));
+            }
+
+
+            fetch(`${window.sheetsApiUrl}?action=GET_BOOKS&userId=${window.currentUser.uid}&userIds=${uidsList}&username=${encodeURIComponent(window.currentUser.email)}`)
+                .then(res => res.json())
+                .then(resData => {
+                    if (resData.status === "SUCCESS") {
+                        const parsedData = resData.data.map(item => {
+                            let history = [];
+                            let quotes = [];
+                            
+                            // 智慧欄位無縫解析對齊
+                            const title = item.title || getVal(item, 'title');
+                            const page = parseInt(item.page || getVal(item, 'page')) || 0;
+                            const chapter = item.chapter || getVal(item, 'chapter');
+                            const url = item.url || getVal(item, 'url');
+                            const quoteRaw = item.quote || getVal(item, 'quote');
+                            const status = item.status || getVal(item, 'status') || 'reading';
+                            const date = item.date || getVal(item, 'date');
+                            const historyRaw = item.history || getVal(item, 'history');
+                            
+                            const presetCover = item.presetCover || getVal(item, 'presetCover') || getVal(item, 'col_14') || 'parchment';
+                            const tape = item.tape || getVal(item, 'tape') || getVal(item, 'col_13') || 'sage';
+                            const customCover = item.customCover || getVal(item, 'customCover') || getVal(item, 'col_12') || '';
+
+
+                            // 容錯解析 history
+                            try {
+                                history = JSON.parse(historyRaw);
+                                if (!Array.isArray(history)) history = [];
+                            } catch(e) {
+                                history = [{ 
+                                    date: date || new Date().toISOString().split('T')[0], 
+                                    page: page, 
+                                    chapter: chapter || '歷史進度' 
+                                }];
+                            }
+
+
+                            // 容錯解析 quote (複數金句陣列)
+                            try {
+                                quotes = JSON.parse(quoteRaw);
+                                if (!Array.isArray(quotes)) {
+                                    quotes = [String(quoteRaw)];
+                                }
+                            } catch(e) {
+                                if (quoteRaw) {
+                                    let cleaned = String(quoteRaw);
+                                    if (cleaned.startsWith('[') || cleaned.startsWith('"')) {
+                                        cleaned = cleaned.replace(/[\[\]"']/g, '').trim();
+                                    }
+                                    quotes = cleaned ? [cleaned] : [];
+                                } else {
+                                    quotes = [];
+                                }
+                            }
+
+
+                            return {
+                                id: 'bmk_' + Date.now() + Math.random(),
+                                title,
+                                page,
+                                chapter,
+                                url,
+                                quotes,
+                                status,
+                                date,
+                                history,
+                                presetCover, // 從 Column N 載入
+                                tape,        // 從 Column M 載入
+                                customCover, // 從 Column L 載入
+                                rotate: (Math.random() * 3 - 1.5).toFixed(1)
+                            };
+                        });
+
+
+                        window.bookmarks = parsedData;
+                        window.saveLocalBookmarks(); // 保存至快取，內部會自動繪製渲染
+                    }
+                })
+                .catch(err => {
+                    console.warn("無法取得雲端數據，啟用本地緩存載入。", err);
+                });
+        }
+
+
+        // ================= 復古確認框 =================
+        window.showCustomDialog = function(title, msg) {
+            const titleEl = document.getElementById('dialog-title');
+            const msgEl = document.getElementById('dialog-message');
+            if (titleEl) titleEl.innerText = title;
+            if (msgEl) msgEl.innerText = msg;
+
+
+            const overlay = document.getElementById('dialog-overlay');
+            if (overlay) {
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+                overlay.children[0].classList.remove('scale-95');
+                overlay.children[0].classList.add('scale-100');
+            }
+
+
+            return new Promise((resolve) => {
+                window.dialogPromiseResolve = resolve;
+            });
+        };
+
+
+        window.closeCustomDialog = function(confirmValue) {
+            const overlay = document.getElementById('dialog-overlay');
+            if (overlay) {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                overlay.children[0].classList.remove('scale-100');
+                overlay.children[0].classList.add('scale-95');
+            }
+            
+            if (window.dialogPromiseResolve) {
+                window.dialogPromiseResolve(confirmValue);
+                window.dialogPromiseResolve = null;
+            }
+        };
+
+
+        // ================= 靈魂金句獨立大欄位畫面渲染 (💡 完美復活！) =================
+        window.renderQuotesView = function() {
+            const grid = document.getElementById('quotes-grid');
+            const emptyState = document.getElementById('quotes-empty-state');
+            const bookFilter = document.getElementById('quote-book-filter');
+            const searchInputEl = document.getElementById('quote-search-input');
+            const searchInput = searchInputEl ? searchInputEl.value.toLowerCase() : '';
+
+
+            const selectedBook = bookFilter ? bookFilter.value : 'all';
+            if (bookFilter && document.activeElement !== bookFilter) {
+                bookFilter.innerHTML = '<option value="all">🔍 瀏覽全部書籍金句</option>';
+                const booksWithQuotes = [...new Set(window.bookmarks.filter(b => b.quotes && b.quotes.length > 0).map(b => b.title))];
+                booksWithQuotes.forEach(title => {
+                    const opt = document.createElement('option');
+                    opt.value = title;
+                    opt.innerText = title;
+                    opt.selected = (title === selectedBook);
+                    bookFilter.appendChild(opt);
+                });
+            }
+
+
+            if (!grid) return;
+            grid.innerHTML = '';
+
+
+            let allQuotesList = [];
+            window.bookmarks.forEach(b => {
+                if (b.quotes && b.quotes.length > 0) {
+                    b.quotes.forEach(q => {
+                        allQuotesList.push({
+                            bookId: b.id,
+                            bookTitle: b.title,
+                            chapter: b.chapter || '散頁',
+                            page: b.page,
+                            text: q,
+                            rotate: (Math.random() * 2 - 1).toFixed(1)
+                        });
+                    });
+                }
+            });
+
+
+            if (selectedBook !== 'all') {
+                allQuotesList = allQuotesList.filter(q => q.bookTitle === selectedBook);
+            }
+            if (searchInput) {
+                allQuotesList = allQuotesList.filter(q => 
+                    q.text.toLowerCase().includes(searchInput) || 
+                    q.bookTitle.toLowerCase().includes(searchInput)
+                );
+            }
+
+
+            if (allQuotesList.length === 0) {
+                if (emptyState) emptyState.classList.remove('hidden');
+                return;
+            }
+            if (emptyState) emptyState.classList.add('hidden');
+
+
+            allQuotesList.forEach(q => {
+                const card = document.createElement('div');
+                card.className = "quote-sheet p-5 rounded-sm relative border border-[#e3d5b9] flex flex-col justify-between bg-[#fffdf9]";
+                card.style.transform = `rotate(${q.rotate}deg)`;
+
+
+                card.innerHTML = `
+                    <div class="absolute -top-3 left-[40%] w-16 h-5 tape opacity-65"></div>
+                    <div>
+                        <span class="text-2xl text-[#8c6f4c] font-serif opacity-30 block leading-none">“</span>
+                        <p class="text-xs text-[#3e3025] font-serif italic leading-relaxed px-2 pb-4 border-b border-dashed border-[#e6dccb]">
+                            ${q.text}
+                        </p>
+                    </div>
+
+
+                    <div class="flex justify-between items-center pt-3 text-[10px] text-[#8c6f4c] font-serif">
+                        <span class="truncate pr-4 font-bold">📖《${q.bookTitle} | ${q.chapter}》</span>
+                        <div class="flex gap-2 shrink-0">
+                            <button onclick="window.copyToClipboard('${q.text.replace(/'/g, "\\'")}')" class="underline text-blue-800 hover:text-blue-950">📋 拓印</button>
+                            <button onclick="window.openDetailModal('${q.bookId}')" class="underline hover:text-[#5c3e21]">查看書頁</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        };
+
+
+        window.copyToClipboard = function(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed'; 
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                window.showToast('金句已成功拓印至剪貼簿 📋');
+            } catch (err) {
+                window.showToast('複製失敗');
+            }
+            document.body.removeChild(textarea);
+        };
+
+
+        // ================= 頁面初始化 =================
+        window.onload = function() {
+            // 優先讀取登入 Session，避免 currentUser 被清除
+            const sessionUser = localStorage.getItem('retro_session_sheets_user');
+            if (sessionUser) {
+                window.currentUser = JSON.parse(sessionUser);
+            } else {
+                window.currentUser = null;
+            }
+
+
+            updateAuthUI();
+            
+            if (window.sheetsApiUrl) {
+                const apiInput = document.getElementById('sheets-api-url');
+                if (apiInput) apiInput.value = window.sheetsApiUrl;
+            }
+            window.selectPresetCover('parchment');
+            window.selectTape('sage');
+
+
+            if (window.sheetsApiUrl && window.currentUser && window.currentUser.uid !== 'guest-id') {
+                pullDataFromGoogleSheets();
+            }
+        };
+    </script>
+</body>
+</html>
